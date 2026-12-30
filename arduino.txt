@@ -1,0 +1,108 @@
+/*
+  Smart Trolley v2.0 - Serial Mode (No WiFi)
+  -------------------------------------------
+  ESP32 scans RFID tags and sends UIDs over USB Serial.
+  Python (app.py) reads from COM port and updates the website.
+
+  No WiFi needed — just the USB cable.
+*/
+
+#include <SPI.h>
+#include <MFRC522.h>
+
+// ── Pins ─────────────────────────────────────────────────
+#define SS_PIN    4
+#define RST_PIN   22
+#define BUZZER    21
+
+// ── Reset Card UID ───────────────────────────────────────
+const String RESET_UID = "24E5DB06";
+
+// ── Timing ───────────────────────────────────────────────
+const unsigned long SCAN_COOLDOWN = 2000;  // ms between same card
+
+// ── State ────────────────────────────────────────────────
+MFRC522 rfid(SS_PIN, RST_PIN);
+String  lastUID      = "";
+unsigned long lastScanTime = 0;
+
+// ─────────────────────────────────────────────────────────
+void setup() {
+  Serial.begin(115200);
+  delay(500);
+
+  pinMode(BUZZER, OUTPUT);
+  digitalWrite(BUZZER, LOW);
+
+  // Hard reset RC522
+  pinMode(RST_PIN, OUTPUT);
+  digitalWrite(RST_PIN, LOW);
+  delay(100);
+  digitalWrite(RST_PIN, HIGH);
+  delay(100);
+
+  // Init SPI + RC522
+  SPI.begin(18, 19, 23, SS_PIN);
+  rfid.PCD_Init();
+  delay(200);
+  rfid.PCD_SetAntennaGain(rfid.RxGain_max);
+
+  // Verify RC522
+  byte v = rfid.PCD_ReadRegister(MFRC522::VersionReg);
+  if (v == 0x91 || v == 0x92) {
+    Serial.println("READY");
+    beep(1, 100);
+  } else {
+    Serial.println("ERROR:RC522_FAILED");
+    beep(3, 300);
+  }
+}
+
+// ─────────────────────────────────────────────────────────
+void loop() {
+  if (!rfid.PICC_IsNewCardPresent()) return;
+  if (!rfid.PICC_ReadCardSerial())   return;
+
+  // Build UID
+  String uid = "";
+  for (byte i = 0; i < rfid.uid.size; i++) {
+    if (rfid.uid.uidByte[i] < 0x10) uid += "0";
+    uid += String(rfid.uid.uidByte[i], HEX);
+  }
+  uid.toUpperCase();
+
+  // Cooldown — ignore same card within 2 seconds
+  unsigned long now = millis();
+  if (uid == lastUID && (now - lastScanTime) < SCAN_COOLDOWN) {
+    rfid.PICC_HaltA();
+    rfid.PCD_StopCrypto1();
+    return;
+  }
+
+  lastUID      = uid;
+  lastScanTime = now;
+
+  // Send to Python over serial
+  Serial.println("SCAN:" + uid);
+
+  // Buzzer feedback
+  if (uid == RESET_UID) {
+    beep(3, 80);   // 3 quick beeps = reset
+  } else {
+    beep(1, 120);  // 1 beep = product
+  }
+
+  rfid.PICC_HaltA();
+  rfid.PCD_StopCrypto1();
+  delay(300);
+}
+
+// ─────────────────────────────────────────────────────────
+void beep(int times, int ms) {
+  for (int i = 0; i < times; i++) {
+    digitalWrite(BUZZER, HIGH);
+    delay(ms);
+    digitalWrite(BUZZER, LOW);
+    if (i < times - 1) delay(80);
+  }
+}

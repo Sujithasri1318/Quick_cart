@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SmartMart - Smart Trolley System</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="logo-icon">🛒</div>
+        <div class="logo-text">
+          <span class="logo-name">SmartMart</span>
+          <span class="logo-sub">Smart Trolley System</span>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="header-clock" id="headerClock">--:--:--</div>
+        <div class="status-badge" id="statusBadge">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Connecting</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN -->
+    <div class="left-col">
+
+      <!-- Product Catalog -->
+      <section class="panel catalog-panel">
+        <div class="panel-header">
+          <h2>Product Catalog</h2>
+          <span class="badge" id="productCount">0 products</span>
+        </div>
+        <div class="product-grid" id="productGrid">
+          <div class="loading-state">Loading products...</div>
+        </div>
+      </section>
+
+      <!-- Scan Activity Log -->
+      <section class="panel activity-panel">
+        <div class="panel-header">
+          <h2>Scan Activity</h2>
+          <span class="badge" id="scanCountBadge">0 scans</span>
+        </div>
+        <div class="activity-list" id="activityList">
+          <div class="empty-activity">No scans yet</div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- RIGHT: CART PANEL -->
+    <aside class="panel cart-panel">
+
+      <div class="cart-header">
+        <div class="cart-title">
+          <h2>Shopping Cart</h2>
+          <span class="badge cart-badge" id="cartCount">0</span>
+        </div>
+        <div class="last-scan" id="lastScan">No items scanned</div>
+      </div>
+
+      <div class="cart-list" id="cartList">
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🛒</div>
+          <p class="empty-title">Your cart is empty</p>
+          <p class="empty-hint">Scan an RFID tag to add a product</p>
+        </div>
+      </div>
+
+      <div class="cart-footer">
+        <div class="bill-summary">
+          <div class="bill-row">
+            <span>Subtotal</span>
+            <span id="subtotal">₹0.00</span>
+          </div>
+          <div class="bill-row tax-row">
+            <span>GST (5%)</span>
+            <span id="gst">₹0.00</span>
+          </div>
+          <div class="bill-divider"></div>
+          <div class="bill-row total-row">
+            <span>Total</span>
+            <span id="grandTotal">₹0.00</span>
+          </div>
+        </div>
+
+        <div class="cart-actions">
+          <button class="btn btn-primary btn-checkout" id="checkoutBtn" onclick="openCheckout()" disabled>
+            Checkout
+          </button>
+          <button class="btn btn-outline btn-reset" onclick="resetCart()">
+            Clear
+          </button>
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- CHECKOUT MODAL -->
+  <div class="modal-overlay" id="modalOverlay" onclick="closeCheckout()">
+    <div class="modal" onclick="event.stopPropagation()">
+
+      <div class="modal-header">
+        <h2>Bill Receipt</h2>
+        <button class="modal-close" onclick="closeCheckout()" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body" id="modalBody"></div>
+
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeCheckout()">Back</button>
+        <button class="btn btn-primary" onclick="confirmCheckout()">Confirm & Pay</button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PAYMENT SUCCESS -->
+  <div class="success-overlay" id="successOverlay">
+    <div class="success-card">
+      <div class="success-check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+          <path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>Payment Successful</h2>
+      <p>Thank you for shopping at SmartMart</p>
+      <button class="btn btn-primary" onclick="dismissSuccess()">Done</button>
+    </div>
+  </div>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>
